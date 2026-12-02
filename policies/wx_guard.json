@@ -1,0 +1,13 @@
+{
+  "name": "wx_guard",
+  "description": "minimal + W^X: no executable memory after exec (static binaries only; ld.so needs PROT_EXEC mmaps).",
+  "extends": "minimal",
+  "rules": [
+    {"syscall": "mmap", "action": "allow",
+     "args": [{"index": 2, "op": "masked_eq", "mask": "PROT_EXEC", "value": 0}]},
+    {"syscall": "mmap", "action": "errno:EACCES"},
+    {"syscall": "mprotect", "action": "allow",
+     "args": [{"index": 2, "op": "masked_eq", "mask": "PROT_EXEC", "value": 0}]},
+    {"syscall": "mprotect", "action": "errno:EACCES"}
+  ]
+}

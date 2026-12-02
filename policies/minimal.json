@@ -1,0 +1,11 @@
+{
+  "name": "minimal",
+  "description": "Enough for a static or glibc dynamic binary that prints and exits (readlinkat: static glibc startup).",
+  "default": "kill",
+  "allow": [
+    "execve", "brk", "arch_prctl", "set_tid_address", "set_robust_list",
+    "rseq", "prlimit64", "mmap", "munmap", "mprotect", "openat", "read",
+    "pread64", "close", "fstat", "newfstatat", "access", "getrandom",
+    "readlinkat", "write", "exit", "exit_group"
+  ]
+}

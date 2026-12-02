@@ -1,0 +1,10 @@
+{
+  "name": "net_unix",
+  "description": "minimal + local IPC: AF_UNIX sockets only; any other family fails with EAFNOSUPPORT.",
+  "extends": "minimal",
+  "rules": [
+    {"syscall": "socket", "action": "allow",
+     "args": [{"index": 0, "op": "eq", "value": "AF_UNIX", "width": 32}]},
+    {"syscall": "socket", "action": "errno:EAFNOSUPPORT"}
+  ]
+}

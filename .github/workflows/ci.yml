@@ -1,0 +1,79 @@
+# CI for seccomp-sandbox (moved to .github/workflows/ci.yml on upload).
+# Three jobs: the full test suite incl. real-kernel e2e tests, the Docker
+# default-profile comparison (needs network, so it lives here and not in the
+# offline test suite), and the one-command container run.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read   # least privilege: CI never writes to the repo
+
+jobs:
+  test:
+    # WHY ubuntu-24.04 x86_64: the compiler only emits x86_64 filters and the
+    # e2e tests install them into the runner's real kernel.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install toolchain
+        # libc6-dev provides libc.a for the statically linked *_static targets.
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc make libc6-dev
+      - name: Install test deps (pinned)
+        run: python -m pip install -r requirements-dev.txt
+      - name: Build + pytest (unit, emulator and kernel e2e)
+        run: make -f build.mk test PY=python
+      - name: Demo (hello runs, escape_socket dies with SIGSYS)
+        run: make -f build.mk demo PY=python
+      - name: Escape matrix smoke run
+        # Scratch CSV so the committed results/ stay the reference run.
+        run: python scripts/escape_suite.py --csv /tmp/escape_matrix.csv && cat /tmp/escape_matrix.csv
+
+  docker-compare:
+    runs-on: ubuntu-24.04
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install toolchain
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc make libc6-dev curl
+      - name: Fetch pinned Docker profile and sanity-check it
+        # WHY check: a moved tag or an HTML error page must fail the job, not
+        # silently produce a converted "allow nothing" policy.
+        run: |
+          make -f build.mk build/docker-default.json
+          sha256sum build/docker-default.json
+          python - <<'PY'
+          import json
+          p = json.load(open("build/docker-default.json"))
+          assert p["defaultAction"] == "SCMP_ACT_ERRNO", p["defaultAction"]
+          assert len(p["syscalls"]) > 10, "profile looks truncated"
+          print("ok:", len(p["syscalls"]), "syscall groups")
+          PY
+      - name: Convert + run the escape suite under Docker's profile
+        run: make -f build.mk docker-compare PY=python && cat results/docker_coverage.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docker-coverage
+          path: results/docker_coverage.csv
+
+  container:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: One-command reproducible run in the container
+        # WHY seccomp=unconfined: Docker's own filter would stack on top of
+        # ours and block some escape attempts first, so the lab would measure
+        # Docker's policy instead of its own. The container still runs as a
+        # non-root user with no extra capabilities.
+        run: |
+          docker build -t seccomp-sandbox .
+          docker run --rm --security-opt seccomp=unconfined seccomp-sandbox

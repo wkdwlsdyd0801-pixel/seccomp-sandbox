@@ -1,0 +1,15 @@
+{
+  "name": "jail",
+  "description": "container_like hardened against the escape suite: exec pinned to the loader's own exec, threads but no new processes.",
+  "extends": ["container_like"],
+  "layout": "bst",
+  "allow": ["sched_yield"],
+  "rules": [
+    {"syscall": "execve", "action": "allow",
+     "args": [{"index": 0, "op": "eq", "value": "$EXEC_PATH"}]},
+    {"syscall": "clone", "action": "allow",
+     "args": [{"index": 0, "op": "masked_eq", "value": "CLONE_THREAD",
+               "mask": "CLONE_THREAD|CLONE_NEWNS|CLONE_NEWUSER|CLONE_NEWPID|CLONE_NEWNET|CLONE_NEWUTS|CLONE_NEWIPC|CLONE_NEWCGROUP"}]},
+    {"syscall": "clone", "action": "errno:EPERM"}
+  ]
+}

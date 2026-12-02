@@ -1,0 +1,21 @@
+workload,policy,observed,allowed,unused,missing,runs,insns,missing_names
+hello,generated,19,19,0,0,yes,38,
+hello,minimal,19,22,3,0,yes,29,
+hello,container_like,19,36,17,0,yes,88,
+hello,jail,19,37,18,0,yes,95,
+threads,generated,25,25,1,1,yes,52,clone3
+threads,minimal,25,22,2,5,no,29,rt_sigaction rt_sigprocmask madvise futex clone3
+threads,container_like,25,36,12,1,yes,88,clone3
+threads,jail,25,37,13,1,yes,95,clone3
+ls,generated,24,24,0,0,yes,43,
+ls,minimal,24,22,3,5,no,29,ioctl statfs futex getdents64 statx
+ls,container_like,24,36,16,4,no,88,ioctl statfs getdents64 statx
+ls,jail,24,37,17,4,no,95,ioctl statfs getdents64 statx
+sh_pipe,generated,34,34,0,0,yes,83,
+sh_pipe,minimal,34,22,2,14,no,29,rt_sigaction rt_sigreturn dup2 getpid clone wait4 getuid getgid geteuid getegid getppid futex fadvise64 pipe2
+sh_pipe,container_like,34,36,8,6,no,88,getuid getgid geteuid getegid getppid fadvise64
+sh_pipe,jail,34,37,9,6,no,95,getuid getgid geteuid getegid getppid fadvise64
+python,generated,32,32,0,0,yes,51,
+python,minimal,32,22,1,11,no,29,open stat lstat lseek rt_sigaction ioctl fcntl readlink gettid futex getdents64
+python,container_like,32,36,12,8,no,88,open stat lstat lseek ioctl fcntl readlink getdents64
+python,jail,32,37,13,8,no,95,open stat lstat lseek ioctl fcntl readlink getdents64

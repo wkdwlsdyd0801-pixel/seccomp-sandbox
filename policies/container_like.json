@@ -1,0 +1,16 @@
+{
+  "name": "container_like",
+  "description": "net_unix + threads/processes, but no new namespaces and no debugging of other processes.",
+  "extends": ["net_unix"],
+  "layout": "bst",
+  "allow": ["futex", "rt_sigaction", "rt_sigprocmask", "rt_sigreturn", "wait4",
+            "getpid", "gettid", "clock_gettime", "nanosleep", "pipe2", "dup2", "madvise"],
+  "rules": [
+    {"syscall": "clone", "action": "allow",
+     "args": [{"index": 0, "op": "masked_eq", "value": 0,
+               "mask": "CLONE_NEWNS|CLONE_NEWUSER|CLONE_NEWPID|CLONE_NEWNET|CLONE_NEWUTS|CLONE_NEWIPC|CLONE_NEWCGROUP"}]},
+    {"syscall": "clone", "action": "errno:EPERM"},
+    {"syscall": "ptrace", "action": "errno:EPERM"},
+    {"syscall": "clone3", "action": "errno:ENOSYS"}
+  ]
+}
